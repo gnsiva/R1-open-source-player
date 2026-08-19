@@ -11,8 +11,9 @@
  * only reliable way to actually cut standby power draw -- see gui.c's
  * idle-shutdown timer for the inactivity gating (screen off, not playing,
  * not charging) before this gets called. Does not return on success; the
- * caller doesn't need to do anything else once this is called. No-op on
- * host (subprocess_run() just fails to find /sbin/poweroff there). */
+ * caller doesn't need to do anything else once this is called. Does not
+ * return on host either -- exit(0) stands in for the poweroff there, see
+ * the .c for why. */
 void idle_shutdown_now(void);
 
 #endif /* IDLE_SHUTDOWN_H */

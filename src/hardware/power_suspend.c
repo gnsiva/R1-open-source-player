@@ -9,6 +9,32 @@
 #include <stdlib.h>
 #include <time.h>
 
+/* Target-only, same class of problem as the /sbin/poweroff and /sbin/reboot
+ * calls (see idle_shutdown.c): writing "mem" to /sys/power/state on a dev
+ * machine suspends the developer's own PC rather than a simulated device.
+ * Lower severity than those -- sysfs needs root, so it silently fails for a
+ * normal user, unlike logind's polkit path -- but it does fire if the
+ * simulator is ever run under sudo, and the fb blank/unblank writes and
+ * device-only bt_suspend script around it have no meaning on host either.
+ *
+ * The host stand-in is an immediate return, NOT exit(0) like the poweroff/
+ * reboot paths: suspend is the one power action that legitimately returns on
+ * the device -- once the user wakes it -- so returning straight away is the
+ * honest analogue (a device that woke instantly). Callers already handle
+ * that shape; see resume_from_suspend_fixups()'s own comment in gui.c, which
+ * exists precisely because this can return without a real user wake.
+ *
+ * Guarded at file scope rather than inside power_suspend_now() so that
+ * write_sysfs()/radio_restore_thread_func() don't become unused-function
+ * warnings in the host build. */
+#ifdef HOST_BUILD
+
+void power_suspend_now(void) {
+    printf("power_suspend_now: suspend-to-RAM is device-only -- returning immediately\n");
+}
+
+#else
+
 /* Diagnostic-only, for the double-press-to-wake investigation: independent
  * of gui.c's lv_tick_get() (that clock isn't accessible from here, and
  * shouldn't need to be -- CLOCK_MONOTONIC is directly comparable against
@@ -98,3 +124,5 @@ void power_suspend_now(void) {
         pthread_detach(restore_thread);
     }
 }
+
+#endif /* HOST_BUILD */

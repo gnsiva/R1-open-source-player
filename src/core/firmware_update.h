@@ -25,7 +25,8 @@
 bool firmware_update_scan(char * out_path, size_t out_size);
 
 /* Flips the boot flag to the recovery partition (kernel2/rootfs2) via
- * /usr/bin/bootmode.sh Recovery, then reboots. Does not return on success.
+ * /usr/bin/bootmode.sh Recovery, then reboots. Does not return on success
+ * -- nor on host, where exit(0) stands in for the reboot (see the .c).
  * The recovery image handles the rest (finding and flashing the *.upt file,
  * switching the flag back to the main slot, rebooting again) entirely on
  * its own, exactly as it does for the stock firmware's own "Firmware

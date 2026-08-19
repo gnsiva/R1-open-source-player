@@ -36,7 +36,11 @@
  * ~10-13s bt_control_init_chip() firmware reflash takes, leaving the
  * screen dark that whole time even though the kernel itself had already
  * resumed. Callers can treat this function as returning right after the
- * kernel wakes up; the radios catch up shortly after on their own. */
+ * kernel wakes up; the radios catch up shortly after on their own.
+ *
+ * Host build: returns immediately without suspending anything -- see the .c
+ * for why that (rather than exit(0), as the poweroff/reboot paths use) is
+ * the right stand-in here. */
 void power_suspend_now(void);
 
 #endif /* POWER_SUSPEND_H */

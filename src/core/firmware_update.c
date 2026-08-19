@@ -6,6 +6,7 @@
 #include <fcntl.h>
 #include <linux/input.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/ioctl.h>
 #include <sys/stat.h>
@@ -47,11 +48,30 @@ bool firmware_update_scan(char * out_path, size_t out_size) {
 }
 
 void firmware_update_enter_recovery(void) {
+    /* Target-only, for the /sbin/reboot below: on a systemd dev machine
+     * that path is a systemctl symlink logind will honour for an active
+     * local session without a password, so the simulator's own Firmware
+     * Update screen would reboot the developer's PC (see
+     * idle_shutdown_now()'s own comment). /usr/bin/bootmode.sh is
+     * device-only and did already fail on host, which left the reboot as
+     * the one half of this that really fired -- the worst possible split.
+     *
+     * Host exits instead, same reasoning as idle_shutdown_now(): no *.upt
+     * is flashed and nothing reboots into recovery (there is no recovery
+     * partition here), but the process ending is what this function's
+     * does-not-return contract means from the caller's side, and it's an
+     * honest signal that on a real device the app would be gone at this
+     * point rather than returning to the Firmware Update screen. */
+#ifndef HOST_BUILD
     char * bootmode_argv[] = { "/usr/bin/bootmode.sh", "Recovery", NULL };
     subprocess_run(bootmode_argv, NULL, 0);
 
     char * reboot_argv[] = { "/sbin/reboot", NULL };
     subprocess_run(reboot_argv, NULL, 0);
+#else
+    printf("firmware_update_enter_recovery: recovery boot is device-only -- exiting the simulator\n");
+    exit(0);
+#endif
 }
 
 #define KEY_BITS_PER_LONG (sizeof(unsigned long) * 8)

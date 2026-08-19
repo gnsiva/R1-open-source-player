@@ -17318,8 +17318,19 @@ static void font_size_reboot_later_cb(lv_event_t * e) {
 static void font_size_reboot_now_cb(lv_event_t * e) {
     if (lv_event_get_code(e) != LV_EVENT_CLICKED) return;
     hide_font_size_reboot_popup();
+    /* Target-only, same guard and same host stand-in as the other three
+     * power commands (see idle_shutdown.c for the full reasoning). This is
+     * the most casually reachable of them on host -- unlike factory reset or
+     * a firmware update, "Restart Now" after a font size change reads as a
+     * routine, non-destructive action, and is styled in the normal accent
+     * color to say so. */
+#ifndef HOST_BUILD
     char * reboot_argv[] = { (char *) "/sbin/reboot", NULL };
     subprocess_run(reboot_argv, NULL, 0);
+#else
+    printf("font_size_reboot_now_cb: reboot on device -- exiting the simulator\n");
+    exit(0);
+#endif
 }
 
 static void show_font_size_reboot_popup(void) {

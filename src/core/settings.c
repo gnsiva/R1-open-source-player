@@ -320,10 +320,19 @@ void settings_factory_reset(void) {
      * reboot to whatever UI code called it, matching both of those. See
      * this function's own doc comment in settings.h for why a reboot,
      * not a live re-apply, is how the reset settings actually take
-     * effect. subprocess_run() just fails to find /sbin/reboot on the host
-     * build (same as idle_shutdown_now()'s own host-build comment) --
-     * harmless there, so this isn't guarded behind #ifndef HOST_BUILD. */
+     * effect. Target-only: /sbin/reboot is a systemctl symlink on a systemd
+     * dev machine and logind lets an active local session use it without a
+     * password, so on host this would reboot the developer's own PC (see
+     * idle_shutdown_now()'s own comment). Host stands in exit(0) for the
+     * same reason it does there: the settings file is already deleted by
+     * this point, and relaunching the simulator is exactly the fresh start
+     * the reboot exists to produce on the device. */
+#ifndef HOST_BUILD
     char * reboot_argv[] = { (char *) "/sbin/reboot", NULL };
     subprocess_run(reboot_argv, NULL, 0);
     DBG_LOG("settings_factory_reset: subprocess_run(/sbin/reboot) returned, still alive\n");
+#else
+    printf("settings_factory_reset: settings deleted; reboot on device -- exiting the simulator\n");
+    exit(0);
+#endif
 }
